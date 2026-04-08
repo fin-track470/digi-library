@@ -1,0 +1,521 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digi Library | Your Dream Online Library</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pastel-pink: #ffe5ec;
+            --pastel-blue: #d8e2dc;
+            --pastel-purple: #f3e5f5;
+            --pastel-green: #e8f5e9;
+            --pastel-yellow: #fff9c4;
+            --text-dark: #4a4a4a;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #fdfaf6;
+            color: var(--text-dark);
+            scroll-behavior: smooth;
+        }
+
+        .serif-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+        }
+
+        .book-container {
+            perspective: 1000px;
+        }
+
+        .book-cover-wrapper {
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            aspect-ratio: 2/3;
+            box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            background-color: #f3f4f6;
+        }
+
+        .book-container:hover .book-cover-wrapper {
+            transform: translateY(-12px) rotateY(-5deg) rotateX(5deg);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+        }
+
+        .book-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: scale 0.5s ease;
+        }
+
+        .book-container:hover .book-img {
+            scale: 1.05;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e0e0e0;
+            border-radius: 10px;
+        }
+
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        
+        .read-now-overlay {
+            background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%);
+        }
+
+        .preview-scroll-container {
+            mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+        }
+
+        @keyframes bounce-subtle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(5px); }
+        }
+        .animate-bounce-subtle {
+            animation: bounce-subtle 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="p-0 m-0">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 px-6 py-4 glass-card mx-4 mt-4 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center text-xl">📖</div>
+            <h1 class="text-2xl font-bold serif-font tracking-tight text-gray-800">Digi Library</h1>
+        </div>
+        
+        <div class="hidden md:flex items-center gap-8 text-sm font-medium">
+            <a href="#" class="hover:text-pink-400 transition">Explore</a>
+            <a href="#" class="hover:text-pink-400 transition">Popular</a>
+            <a href="#" class="hover:text-pink-400 transition">My Bookshelf</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <button class="p-2 hover:bg-gray-100 rounded-full transition" title="Search" onclick="toggleSearch()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+            <div class="w-8 h-8 bg-purple-100 rounded-full cursor-pointer overflow-hidden border-2 border-white shadow-sm">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=DigiReader" alt="User">
+            </div>
+        </div>
+    </nav>
+
+    <!-- Search Overlay -->
+    <div id="searchBar" class="hidden px-8 py-6 max-w-4xl mx-auto">
+        <div class="relative">
+            <input type="text" id="searchInput" placeholder="Search for titles, authors, or genres..." class="w-full px-6 py-4 rounded-3xl border-2 border-pink-100 focus:border-pink-300 focus:outline-none text-lg shadow-sm">
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 flex gap-2">
+                <button onclick="clearSearch()" class="text-gray-400 hover:text-gray-600 px-2">✕</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <section class="px-6 md:px-12 py-8 overflow-x-auto border-b border-gray-100">
+        <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-pink-50">
+                <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Genre:</span>
+                <select id="genreFilter" class="text-sm bg-transparent outline-none cursor-pointer">
+                    <option value="all">All Genres</option>
+                    <option value="fiction">Fiction</option>
+                    <option value="romance">Romance</option>
+                    <option value="horror">Horror</option>
+                    <option value="academic">Academic</option>
+                    <option value="sci-fi">Sci-Fi</option>
+                    <option value="mythology">Mythology</option>
+                    <option value="fairy tale">Fairy Tale</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-blue-50">
+                <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Language:</span>
+                <select id="langFilter" class="text-sm bg-transparent outline-none cursor-pointer">
+                    <option value="all">All Languages</option>
+                    <option value="english">English</option>
+                    <option value="french">French</option>
+                    <option value="japanese">Japanese</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-purple-50">
+                <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Rating:</span>
+                <select id="ratingFilter" class="text-sm bg-transparent outline-none cursor-pointer">
+                    <option value="all">Any Rating</option>
+                    <option value="4">4.0+ Stars</option>
+                    <option value="4.5">4.5+ Stars</option>
+                </select>
+            </div>
+            
+            <button onclick="resetFilters()" class="text-xs text-pink-400 font-semibold hover:underline">Reset All</button>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="px-6 md:px-12 pb-20">
+        
+        <!-- Popular Section -->
+        <div id="popularSection" class="mt-8 mb-16">
+            <h2 class="text-3xl font-bold serif-font mb-8 flex items-center gap-3">
+                <span class="text-pink-400">✨</span> Popular Right Now
+            </h2>
+            <div id="popularGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-8"></div>
+        </div>
+
+        <!-- Section by Genre: Fiction & Fairy Tales -->
+        <div id="fictionSection" class="mb-16">
+            <h2 class="text-3xl font-bold serif-font mb-8 flex items-center gap-3">
+                <span class="text-blue-300">🌿</span> Enchanting Fictional Worlds
+            </h2>
+            <div id="fictionGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-8"></div>
+        </div>
+
+        <!-- Section by Genre: Sci-Fi & Mythology -->
+        <div id="otherSection" class="mb-16">
+            <h2 class="text-3xl font-bold serif-font mb-8 flex items-center gap-3">
+                <span class="text-purple-300">🌌</span> Myths & Galaxies
+            </h2>
+            <div id="otherGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-8"></div>
+        </div>
+
+        <!-- No Results -->
+        <div id="noResults" class="hidden text-center py-20">
+            <div class="text-6xl mb-4">🍃</div>
+            <h3 class="text-xl font-medium">No matches found for your current filters.</h3>
+            <p class="text-gray-400">Try broadening your search or resetting filters.</p>
+        </div>
+    </main>
+
+    <!-- Book Detail Modal -->
+    <div id="bookModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+        <div class="bg-white rounded-[32px] w-full max-w-3xl relative z-10 overflow-hidden flex flex-col md:flex-row animate-fade-in shadow-2xl">
+            <div class="w-full md:w-1/2 h-80 md:h-auto bg-gray-50 relative overflow-hidden">
+                <img id="modalImg" src="" alt="" class="w-full h-full object-cover">
+                <div id="modalEmojiCover" class="absolute inset-0 flex items-center justify-center text-7xl hidden"></div>
+            </div>
+            <div id="modalScrollArea" class="p-8 w-full md:w-1/2 flex flex-col max-h-[90vh] md:max-h-[85vh] overflow-y-auto custom-scrollbar relative">
+                <button onclick="closeModal()" class="absolute top-4 right-4 p-2 bg-white/80 rounded-full text-gray-400 hover:text-gray-600 z-20">✕</button>
+                
+                <div id="modalContentStart">
+                    <span id="modalGenre" class="text-[10px] font-black uppercase tracking-[0.2em] text-pink-400 mb-3 block">GENRE</span>
+                    <h2 id="modalTitle" class="text-3xl font-bold serif-font mb-2 text-gray-800 leading-tight">Book Title</h2>
+                    <p id="modalAuthor" class="text-gray-500 mb-6 font-medium">by Author Name</p>
+                    <div id="modalRating" class="flex items-center text-yellow-400 mb-6 bg-yellow-50 w-fit px-3 py-1 rounded-full border border-yellow-100"></div>
+                    
+                    <div class="mb-6">
+                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Synopsis</h4>
+                        <p id="modalDesc" class="text-sm leading-relaxed text-gray-600">Short description goes here...</p>
+                    </div>
+
+                    <!-- Scroll Down Indicator for Preview -->
+                    <div class="flex items-center gap-2 text-xs font-bold text-pink-300 uppercase tracking-widest mb-4 animate-bounce-subtle cursor-pointer" onclick="scrollToPreview()">
+                        <span>Scroll down to read preview</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m7 13 5 5 5-5M7 6l5 5 5-5"/></svg>
+                    </div>
+                </div>
+
+                <!-- NEW: Scrollable Preview Section -->
+                <div id="modalPreviewSection" class="mt-4 pt-6 border-t border-gray-100">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+                        Chapter 1 Excerpt
+                    </h4>
+                    <div class="bg-pink-50/50 p-6 rounded-2xl relative">
+                        <div id="modalPreviewText" class="text-sm leading-loose text-gray-600 h-64 overflow-y-auto custom-scrollbar pr-4 preview-scroll-container serif-font italic">
+                            <!-- Preview text injected here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col gap-3 mt-10">
+                    <button id="modalReadNowBtn" class="w-full bg-gray-800 text-white py-4 px-4 rounded-2xl font-bold hover:bg-black transition-all shadow-lg shadow-gray-200 truncate">Read Now: Title</button>
+                    <div class="flex gap-2">
+                        <button id="modalBookmarkBtn" class="flex-1 border border-gray-100 py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-gray-50 transition font-semibold text-gray-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="modalBookmarkIcon"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                            Bookmark
+                        </button>
+                        <button id="modalHighlightBtn" class="flex-1 border border-gray-100 py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-gray-50 transition font-semibold text-gray-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                            Highlight
+                        </button>
+                    </div>
+                    <button onclick="scrollToTop()" class="text-[10px] font-bold text-gray-300 uppercase tracking-widest hover:text-pink-300 mt-4 transition">Back to Top ↑</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-8 py-4 rounded-3xl text-sm font-semibold z-[100] opacity-0 transition-all shadow-2xl pointer-events-none text-center"></div>
+
+    <script>
+        const samplePreview = "The morning light filtered through the crystalline leaves of the Celestial Gardens, casting prismatic shadows across the velvet moss below. Elowen stood still, her breath catching as a single petal drifted toward her. It didn't just fall; it hummed with the faint resonance of a thousand forgotten summers. Here, in the heart of the hidden dimension, time didn't flow like a river; it swirled like a pool of ink, deep and full of secrets waiting to be transcribed. She reached out her hand, feeling the sudden warmth of the memory attached to the petal—the smell of rain on hot pavement, the sound of a distant piano, the feeling of a first kiss. The gardens were waking up, and with them, the past began to bloom in colors that didn't exist in the world above. Every step she took felt heavier, as if the gravity of so many lives was pulling at her heels. 'Don't linger too long,' the voice in her head whispered, a reminder of the price one paid for wandering in the archives of the soul. But how could she leave when the next row of blossoms promised the face of the one she had lost? The air grew thick with the scent of jasmine and old parchment, a combination that made her head swim with visions of libraries made of glass and oceans made of light...";
+
+        const books = [
+            { id: 1, title: "The Celestial Gardens", author: "Elowen Frost", genre: "fiction", lang: "english", rating: 4.8, desc: "A mesmerizing journey through hidden dimensions where flowers bloom into living memories.", color: "bg-pink-100", icon: "🌸", popular: true, cover: "https://images.unsplash.com/photo-1519304812571-01522234fe99?q=80&w=600&h=900&auto=format&fit=crop", preview: samplePreview },
+            { id: 2, title: "Clockwork Heart", author: "Julian Vane", genre: "sci-fi", lang: "english", rating: 4.5, desc: "In a world of brass, steam, and mechanical wonder, a lone inventor discovers a mechanical heart.", color: "bg-blue-100", icon: "⚙️", popular: true, cover: "https://images.unsplash.com/photo-1508843731797-9912a0e52f0a?q=80&w=600&h=900&auto=format&fit=crop", preview: "The gears within his chest groaned, a rhythmic reminder of his fabrication. Julian adjusted the pressure valve near his collarbone, watching the steam hiss into the cold London air. He wasn't like the others, the 'borns' who walked with soft hearts and silent breaths. He was a masterpiece of Victorian engineering, yet his heart felt heavier than any lead weight. Today was the day the Clockwork Fair arrived, and with it, the possibility of finding the missing cog in his memory..." },
+            { id: 3, title: "Mythos of the Deep", author: "Sirena Blue", genre: "mythology", lang: "english", rating: 4.9, desc: "When the ancient Greek gods grew tired of Olympus, they descended into the deep ocean.", color: "bg-purple-100", icon: "🔱", popular: true, cover: "https://images.unsplash.com/photo-1551244072-5d12893278ab?q=80&w=600&h=900&auto=format&fit=crop", preview: "The pressure at ten thousand meters was enough to crush a submarine, but for Poseidon, it felt like a warm embrace. His trident glowed with an ethereal blue luminescence, illuminating the ruins of a temple that hadn't seen the sun in three millennia. Zeus reigned over the clouds, but here, in the crushing dark, the real secrets of the universe were kept under lock and key by the currents..." },
+            { id: 4, title: "Midnight Tea", author: "Arthur Grimm", genre: "horror", lang: "english", rating: 4.2, desc: "The tea shop on the corner only opens at midnight. Every blend has a haunting secret.", color: "bg-gray-200", icon: "☕", popular: false, cover: "https://images.unsplash.com/photo-1544787210-221160230663?q=80&w=600&h=900&auto=format&fit=crop", preview: "The bell above the door chimed a dissonant note as Elias stepped inside. The air was thick with the smell of dried herbs and something metallic—like blood or old coins. 'One cup of the Shadow Steep,' he whispered to the figure behind the counter. The brewer didn't blink, their eyes reflecting the dim candlelight like polished obsidian. 'Be careful what you drink to,' they replied, 'the shadows don't just steep; they watch.'" },
+            { id: 5, title: "Sakura Whispers", author: "Maki Sato", genre: "romance", lang: "japanese", rating: 4.7, desc: "A poignant story of missed letters and cherry blossoms in a small Kyoto town.", color: "bg-pink-50", icon: "🎎", popular: true, cover: "https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=600&h=900&auto=format&fit=crop", preview: "The cherry blossoms fell like pink snow against the dark wood of the shrine. Maki held the envelope tight, the edges frayed from years of being carried in her pocket. It was the letter she never sent—the one that explained why she left without saying goodbye. In Kyoto, the past is never truly gone; it echoes in the wind through the bamboo groves and whispers in the falling petals of the Sakura..." },
+            { id: 6, title: "Stellar Calculus", author: "Dr. Orion", genre: "academic", lang: "english", rating: 4.4, desc: "A groundbreaking text combining astrophysics with advanced geometry.", color: "bg-emerald-50", icon: "📐", popular: false, cover: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600&h=900&auto=format&fit=crop", preview: "To calculate the curvature of a wormhole, one must first discard the traditional Euclidean notions of space. Imagine the universe not as a flat sheet, but as a complex, multi-dimensional fabric that reacts to gravity like liquid. In this chapter, we explore the Orion Constant—a mathematical bridge between quantum entanglement and macroscopic navigation..." },
+            { id: 7, title: "The Last Fairy", author: "Lia Fair", genre: "fairy tale", lang: "french", rating: 4.6, desc: "Magic is fading. One wingless sprite must journey through the concrete jungles of Paris.", color: "bg-yellow-50", icon: "🧚", popular: true, cover: "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?q=80&w=600&h=900&auto=format&fit=crop", preview: "Paris was too loud for a creature of the forest. The iron smell of the metro and the flashing neon of the cafes made Lia's skin itch. She had no wings—the elder sprites had taken them as a price for her curiosity—but she still felt the pull of the moon. Somewhere in the catacombs, a spark of pure magic remained, and she was the only one left who could hear its dying song..." },
+            { id: 8, title: "Neon Shadows", author: "Rex Neon", genre: "sci-fi", lang: "english", rating: 4.1, desc: "In a city where light is a commodity, a private eye uncovers a high-level conspiracy.", color: "bg-indigo-100", icon: "🌃", popular: false, cover: "https://images.unsplash.com/photo-1514565131-fce0801e5785?q=80&w=600&h=900&auto=format&fit=crop", preview: "The rain sizzled as it hit the neon signs of District 9. Detective Rex adjusted his synth-leather coat, his bionic eye flickering as it scanned the crowd for heat signatures. In this city, if you didn't have credits, you didn't have light. And if you didn't have light, you were just another shadow waiting to be deleted..." },
+            { id: 9, title: "Haunting Melodies", author: "Victor Ghost", genre: "horror", lang: "english", rating: 4.3, desc: "An old Victorian mansion holds a piano that plays itself at 3 AM.", color: "bg-slate-200", icon: "🎹", popular: false, cover: "https://images.unsplash.com/photo-1520527057852-44c0e5f43d42?q=80&w=600&h=900&auto=format&fit=crop", preview: "The notes were perfect, which was the first problem. The second problem was that the house had been empty since 1924. Victor stood at the top of the stairs, clutching his flashlight. The melody was cold, a waltz that seemed to tug at his very soul, inviting him down to the parlor where the dust danced in patterns he didn't want to understand..." },
+            { id: 10, title: "Gods of Old Rome", author: "Cato Elder", genre: "mythology", lang: "english", rating: 4.8, desc: "Explore the intrigue, battles, and romances of the Roman pantheon.", color: "bg-orange-50", icon: "🏛️", popular: false, cover: "https://images.unsplash.com/photo-1552083375-1447ce886485?q=80&w=600&h=900&auto=format&fit=crop", preview: "Mars stood upon the Palatine Hill, his spear trailing a line of fire across the horizon. The Romans called him their father, but he was a god of iron and blood, never satisfied with peace. Below him, the city hummed with the ambition of men who thought they were masters of their own fate, unaware that every coin flipped and every sword drawn was a game played by the immortals..." },
+            { id: 11, title: "Chemistry of Souls", author: "Elena Love", genre: "romance", lang: "english", rating: 4.9, desc: "What happens when love isn't just a feeling, but a laboratory accident?", color: "bg-rose-100", icon: "🧪", popular: true, cover: "https://images.unsplash.com/photo-1532187863486-abf9bdad1b4c?q=80&w=600&h=900&auto=format&fit=crop", preview: "The beaker exploded in a cloud of iridescent gas. Elena coughed, her eyes watering, but as the mist cleared, she saw him—the rival researcher from across the hall—standing in the same haze. Suddenly, she could feel his heartbeat as if it were her own. Every breath he took felt like her own lungs filling with air. They had accidentally created a molecular bond that went deeper than DNA..." },
+            { id: 12, title: "The Grimoire", author: "Esmeralda", genre: "fiction", lang: "english", rating: 4.5, desc: "A legendary book that rewrites itself for every owner.", color: "bg-violet-100", icon: "📖", popular: false, cover: "https://images.unsplash.com/photo-1532012197267-da84d127e765?q=80&w=600&h=900&auto=format&fit=crop", preview: "The pages were blank when Esmeralda first opened it. She blinked, and suddenly, intricate ink sketches of her childhood home began to bleed into existence. The book wasn't just recording her life; it was predicting her future. The next chapter title was chilling: 'The Day the Moon Turns Red'..." },
+            { id: 13, title: "The Emerald Forest", author: "Silas Green", genre: "fairy tale", lang: "english", rating: 4.7, desc: "Whoever enters this forest finds their heart's desire, but forgets the world outside.", color: "bg-green-100", icon: "🌲", popular: true, cover: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=600&h=900&auto=format&fit=crop", preview: "The trees weren't made of wood, but of polished stone that shimmered like deep-sea jewels. Silas stepped onto the path, and immediately, the memory of his overdue bills and his broken car vanished. He felt a sudden, profound sense of belonging. The further he walked, the more the emerald light seeped into his skin, making him part of the forest itself..." },
+            { id: 14, title: "Egyptian Sands", author: "Nadia Rahal", genre: "mythology", lang: "english", rating: 4.6, desc: "A journey through the underworld of Duat, guided by the gods of ancient Egypt.", color: "bg-yellow-100", icon: "🏜️", popular: false, cover: "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?q=80&w=600&h=900&auto=format&fit=crop", preview: "Anubis stood at the scales, his jackal head tilted as he watched the heart and the feather. Nadia held her breath. The desert wind blew through the Hall of Truth, carrying the scent of lotus and eternity. If the scales tipped, she would be lost to the great devourer. But Thoth was already writing, his ibis head dipping as he recorded the verdict in a book of gold..." },
+            { id: 15, title: "Cyberpunk Nights", author: "V. Kuro", genre: "sci-fi", lang: "japanese", rating: 4.3, desc: "In Neo-Tokyo, data is currency and memory is a luxury.", color: "bg-cyan-100", icon: "🏮", popular: false, cover: "https://images.unsplash.com/photo-1542332213-9b5a5a3fab35?q=80&w=600&h=900&auto=format&fit=crop", preview: "The interface cable snapped into the base of Kuro's skull with a satisfying click. Instantly, the physical world—the rain, the smell of cheap noodles, the hum of the hover-taxis—dissolved into a grid of shimmering data. He was the Ghost in the machine, diving into the corporate mainframe to retrieve a memory that didn't belong to him..." },
+            { id: 16, title: "The Haunted Mansion", author: "Eleanor Poe", genre: "horror", lang: "english", rating: 4.5, desc: "Twelve guests are invited to a dinner. By midnight, the ghosts start to dine.", color: "bg-stone-200", icon: "🏚️", popular: true, cover: "https://images.unsplash.com/photo-1505844839359-539a71736f1b?q=80&w=600&h=900&auto=format&fit=crop", preview: "The silverware was tarnished, the candles sputtered, and the wine tasted of dust. Eleanor looked around the table at the other eleven guests, all of them strangers. 'Why are we here?' someone asked. The clock in the hall began to chime—one, two, three—and as the sound echoed, the chairs around them began to move on their own, pushed by hands that weren't there..." },
+            { id: 17, title: "Victorian Love", author: "Jane Sterling", genre: "romance", lang: "english", rating: 4.8, desc: "A tale of ballroom dances and stolen glances in 19th-century London.", color: "bg-red-50", icon: "👒", popular: false, cover: "https://images.unsplash.com/photo-1510529851558-75782729a473?q=80&w=600&h=900&auto=format&fit=crop", preview: "The silk of her gown rustled against the polished floors of the ballroom. Jane kept her eyes down, but she could feel his gaze from across the room. Lord Sterling was everything a proper lady should avoid—dashing, dangerous, and utterly disinterested in the social graces. When he finally approached her for a dance, the entire room went silent, but all she heard was the frantic beating of her own heart..." },
+            { id: 18, title: "Norse Legends", author: "Erik Thor", genre: "mythology", lang: "english", rating: 4.9, desc: "Experience the sagas of Odin, Thor, and the trickster Loki.", color: "bg-blue-200", icon: "🪓", popular: true, cover: "https://images.unsplash.com/photo-1506466010722-395aa2bef877?q=80&w=600&h=900&auto=format&fit=crop", preview: "The world tree, Yggdrasil, groaned under the weight of the nine realms. Odin hung from its branches, sacrificed to himself for the knowledge of the runes. In Midgard, the winter had lasted three years, and the wolves were howling at the moon. The end was coming, but as the Aesir sharpened their axes, Loki was already weaving a web of lies that would bring the fire giants to their gates..." },
+            { id: 19, title: "The Little Adventure", author: "Daisy Field", genre: "fairy tale", lang: "english", rating: 4.7, desc: "A small mouse sets out to see the world, discovering a big heart.", color: "bg-amber-50", icon: "🐭", popular: false, cover: "https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?q=80&w=600&h=900&auto=format&fit=crop", preview: "Barnaby the mouse packed his single acorn and his favorite thimble-hat. The farm was big, but the fields beyond were vast. 'Don't go past the creek,' his mother had warned, but Barnaby wanted to see where the sun went when it hid behind the mountains. He stepped out of the safety of the hay loft and into the tall grass, which felt like a giant jungle to a mouse so small..." },
+            { id: 20, title: "Secrets of the Galaxy", author: "Prof. Nova", genre: "academic", lang: "english", rating: 4.5, desc: "An in-depth analysis of black holes and the strings that bind our universe.", color: "bg-slate-300", icon: "🪐", popular: false, cover: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?q=80&w=600&h=900&auto=format&fit=crop", preview: "Black holes are not merely cosmic drains; they are the engines of galactic evolution. In this chapter, we investigate the singularity at the heart of M87, analyzing the event horizon not as a boundary of no return, but as a storage device for quantum information. We propose that the universe is holographic, and that every star is a bit of data in a cosmic hard drive..." }
+        ];
+
+        let bookmarks = new Set();
+        let highlights = new Set();
+
+        function renderBooks() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            const genreFilter = document.getElementById('genreFilter').value;
+            const langFilter = document.getElementById('langFilter').value;
+            const ratingFilter = document.getElementById('ratingFilter').value;
+
+            const filteredBooks = books.filter(book => {
+                const matchesSearch = book.title.toLowerCase().includes(searchQuery) || 
+                                     book.author.toLowerCase().includes(searchQuery) ||
+                                     book.genre.toLowerCase().includes(searchQuery);
+                const matchesGenre = genreFilter === 'all' || book.genre === genreFilter;
+                const matchesLang = langFilter === 'all' || book.lang === langFilter;
+                const matchesRating = ratingFilter === 'all' || book.rating >= parseFloat(ratingFilter);
+                
+                return matchesSearch && matchesGenre && matchesLang && matchesRating;
+            });
+
+            const popularGrid = document.getElementById('popularGrid');
+            const popularBooks = filteredBooks.filter(b => b.popular);
+            popularGrid.innerHTML = popularBooks.map(book => createBookCard(book)).join('');
+            document.getElementById('popularSection').classList.toggle('hidden', popularBooks.length === 0);
+
+            const fictionGrid = document.getElementById('fictionGrid');
+            const fictionBooks = filteredBooks.filter(b => b.genre === 'fiction' || b.genre === 'fairy tale' || b.genre === 'romance');
+            fictionGrid.innerHTML = fictionBooks.map(book => createBookCard(book)).join('');
+            document.getElementById('fictionSection').classList.toggle('hidden', fictionBooks.length === 0);
+
+            const otherGrid = document.getElementById('otherGrid');
+            const otherBooks = filteredBooks.filter(b => b.genre !== 'fiction' && b.genre !== 'fairy tale' && b.genre !== 'romance' && !b.popular);
+            otherGrid.innerHTML = otherBooks.map(book => createBookCard(book)).join('');
+            document.getElementById('otherSection').classList.toggle('hidden', otherBooks.length === 0);
+
+            document.getElementById('noResults').classList.toggle('hidden', filteredBooks.length > 0);
+        }
+
+        function handleImgError(img, color, icon) {
+            img.style.display = 'none';
+            const parent = img.parentElement;
+            parent.classList.add(color);
+            parent.innerHTML = `<div class="w-full h-full flex items-center justify-center"><span class="text-6xl">${icon}</span></div>`;
+        }
+
+        function createBookCard(book) {
+            const isBookmarked = bookmarks.has(book.id);
+            return `
+                <div class="animate-fade-in book-container">
+                    <div class="relative group cursor-pointer" onclick="openModal(${book.id})">
+                        <div class="book-cover-wrapper">
+                            <img src="${book.cover}" 
+                                 alt="${book.title}" 
+                                 class="book-img" 
+                                 loading="lazy"
+                                 onerror="handleImgError(this, '${book.color}', '${book.icon}')">
+                            
+                            <!-- Read Now Overlay with Title -->
+                            <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-300 read-now-overlay flex items-center justify-center px-4">
+                                <button onclick="event.stopPropagation(); simulateRead('${book.title.replace(/'/g, "\\'")}');" class="bg-white text-gray-800 px-4 py-2 rounded-full font-bold text-xs shadow-xl transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 hover:scale-105 active:scale-95 text-center max-w-full truncate">
+                                    Read Now: ${book.title}
+                                </button>
+                            </div>
+
+                            ${isBookmarked ? '<div class="absolute top-2 right-2 drop-shadow-md text-2xl animate-bounce pointer-events-none">🔖</div>' : ''}
+                        </div>
+                        <div class="mt-4 px-1">
+                            <h3 class="font-bold text-sm text-gray-800 line-clamp-1">${book.title}</h3>
+                            <p class="text-xs text-gray-400 mt-0.5">${book.author}</p>
+                            <div class="flex items-center gap-1 mt-2">
+                                <span class="text-[10px] font-black bg-gray-100 px-2 py-0.5 rounded text-gray-500 uppercase tracking-tighter">${book.genre}</span>
+                                <div class="ml-auto flex items-center gap-0.5">
+                                    <span class="text-[10px] font-bold text-gray-700">${book.rating}</span>
+                                    <span class="text-yellow-400 text-[10px]">★</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function scrollToPreview() {
+            document.getElementById('modalPreviewSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function scrollToTop() {
+            document.getElementById('modalScrollArea').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openModal(bookId) {
+            const book = books.find(b => b.id === bookId);
+            const modal = document.getElementById('bookModal');
+            
+            const modalImg = document.getElementById('modalImg');
+            const modalEmoji = document.getElementById('modalEmojiCover');
+            
+            modalImg.src = book.cover;
+            modalImg.style.display = 'block';
+            modalEmoji.classList.add('hidden');
+            
+            modalImg.onerror = () => {
+                modalImg.style.display = 'none';
+                modalEmoji.className = `absolute inset-0 flex items-center justify-center text-7xl ${book.color}`;
+                modalEmoji.innerText = book.icon;
+                modalEmoji.classList.remove('hidden');
+            };
+
+            document.getElementById('modalTitle').innerText = book.title;
+            document.getElementById('modalAuthor').innerText = `by ${book.author}`;
+            document.getElementById('modalGenre').innerText = book.genre;
+            document.getElementById('modalDesc').innerText = book.desc;
+            document.getElementById('modalPreviewText').innerText = book.preview || samplePreview;
+            
+            // Modal Read Now Button Update
+            const modalReadNowBtn = document.getElementById('modalReadNowBtn');
+            modalReadNowBtn.innerText = `Read Now: ${book.title}`;
+            modalReadNowBtn.onclick = () => simulateRead(book.title);
+
+            const ratingHtml = Array(5).fill(0).map((_, i) => 
+                `<span class="${i < Math.floor(book.rating) ? 'text-yellow-400' : 'text-gray-200'} text-lg">★</span>`
+            ).join('');
+            document.getElementById('modalRating').innerHTML = ratingHtml + `<span class="text-[10px] font-bold text-gray-500 ml-2 tracking-widest">${book.rating} / 5</span>`;
+
+            const bookmarkIcon = document.getElementById('modalBookmarkIcon');
+            const bookmarkBtn = document.getElementById('modalBookmarkBtn');
+            const isBookmarked = bookmarks.has(book.id);
+            bookmarkIcon.style.fill = isBookmarked ? '#f472b6' : 'none';
+            bookmarkIcon.style.stroke = isBookmarked ? '#f472b6' : 'currentColor';
+            bookmarkBtn.onclick = () => toggleBookmark(book.id);
+
+            const highlightBtn = document.getElementById('modalHighlightBtn');
+            const isHighlighted = highlights.has(book.id);
+            highlightBtn.className = `flex-1 py-3 rounded-2xl flex items-center justify-center gap-2 transition font-semibold ${isHighlighted ? 'bg-yellow-100 border-yellow-200 text-yellow-700 shadow-inner' : 'border border-gray-100 hover:bg-gray-50 text-gray-600'}`;
+            highlightBtn.onclick = () => toggleHighlight(book.id);
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            document.getElementById('modalScrollArea').scrollTop = 0;
+        }
+
+        function closeModal() {
+            document.getElementById('bookModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function toggleBookmark(bookId) {
+            if (bookmarks.has(bookId)) {
+                bookmarks.delete(bookId);
+                showToast("Removed from your bookmarks");
+            } else {
+                bookmarks.add(bookId);
+                showToast("Added to your bookmarks ✨");
+            }
+            renderBooks();
+            openModal(bookId); 
+        }
+
+        function toggleHighlight(bookId) {
+            if (highlights.has(bookId)) {
+                highlights.delete(bookId);
+                showToast("Highlight removed");
+            } else {
+                highlights.add(bookId);
+                showToast("Passage highlighted in your collection 🖊️");
+            }
+            openModal(bookId);
+        }
+
+        function simulateRead(title = "the book") {
+            showToast(`Opening Reader: ${title}... 📖`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, -10px)';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 0)';
+            }, 3000);
+        }
+
+        function toggleSearch() {
+            const bar = document.getElementById('searchBar');
+            bar.classList.toggle('hidden');
+            if (!bar.classList.contains('hidden')) {
+                document.getElementById('searchInput').focus();
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            renderBooks();
+        }
+
+        function resetFilters() {
+            document.getElementById('genreFilter').value = 'all';
+            document.getElementById('langFilter').value = 'all';
+            document.getElementById('ratingFilter').value = 'all';
+            clearSearch();
+        }
+
+        document.getElementById('searchInput').addEventListener('input', renderBooks);
+        document.getElementById('genreFilter').addEventListener('change', renderBooks);
+        document.getElementById('langFilter').addEventListener('change', renderBooks);
+        document.getElementById('ratingFilter').addEventListener('change', renderBooks);
+
+        window.onload = renderBooks;
+    </script>
+</body>
+</html>
